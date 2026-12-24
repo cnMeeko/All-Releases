@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EasyTier 控制台</title>
+<style>
+  :root{ --bg:#0f1216; --card:#171c23; --line:#26303b; --txt:#e6edf3; --sub:#8b98a5; --acc:#3b82f6; --ok:#22c55e; --bad:#ef4444; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:16px;max-width:880px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  .muted{color:var(--sub);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--bad)}
+  .dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+  .badge{background:#1e2630;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:12px;color:var(--sub)}
+  button{background:var(--acc);border:none;color:#fff;padding:11px 16px;border-radius:9px;font-size:15px;cursor:pointer}
+  button.ghost{background:#1e2630;border:1px solid var(--line);color:var(--txt)}
+  button.sm{padding:6px 11px;font-size:12.5px}
+  .cfg{background:#1e2630;border:1px solid var(--line);color:var(--txt);padding:9px 15px;border-radius:9px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .cfg:hover{border-color:var(--acc);color:#fff}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1f6feb;color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;font-size:14px;z-index:99}
+  .toast.show{opacity:1}
+  .toast.err{background:var(--bad)}
+
+  /* 表格 */
+  .tblwrap{overflow-x:auto;margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--sub);font-weight:500;font-size:12px}
+  tbody tr:hover{background:#1b2129}
+  tbody tr:last-child td{border-bottom:none}
+  .mono{font-family:ui-monospace,Consolas,monospace}
+  pre{background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:12px;max-height:230px;white-space:pre-wrap;word-break:break-all;color:#9fb0c0}
+  input[type=file]{color:var(--sub);font-size:13px}
+  .progress{height:8px;background:#0d1117;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:12px}
+  .progress>i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+  .apkres{margin-top:12px;font-size:14px;line-height:1.7;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:#0d1117}
+  .apkres.ok{border-color:#1f4d2e;background:#12211a;color:#86efac}
+  .apkres.err{border-color:#5b2626;background:#221414;color:#fca5a5}
+  .apkres .mono{color:#9fb0c0;word-break:break-all}
+  .swch{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);white-space:nowrap;cursor:pointer}
+  .swch input{width:18px;height:18px;cursor:pointer}
+  .btn-x{background:#2a1618;border:1px solid #5b2626;color:#fca5a5;padding:5px 10px;font-size:12.5px;border-radius:7px;cursor:pointer}
+  .btn-x:hover{background:#3a1c1f}
+  .btn-x:disabled{opacity:.35;cursor:not-allowed}
+  .btn-x.go{background:#12281a;border-color:#245c37;color:#86efac}
+  .btn-x.go:hover{background:#173521}
+
+  /* 实时画面 */
+  #scrBox{margin-top:10px}
+  #scrImg{width:100%;display:block;background:#000;border:1px solid var(--line);border-radius:10px;min-height:120px}
+  #scrOff{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:150px;background:#0d1117;border:1px dashed var(--line);border-radius:10px;color:var(--sub);font-size:13px}
+  #scrOff[hidden],#scrBox[hidden],#rc[hidden]{display:none !important}
+
+  /* 虚拟遥控器浮窗 */
+  #rc{position:fixed;right:16px;bottom:16px;width:236px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.55);z-index:70;user-select:none;touch-action:none}
+  #rcHead{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line);cursor:move;font-size:13px;color:var(--sub)}
+  #rcHead b{color:var(--txt);font-size:13px;font-weight:600}
+  #rcClose{cursor:pointer;padding:0 4px;font-size:16px;line-height:1;color:var(--sub)}
+  #rcClose:hover{color:#fff}
+  #rcBody{padding:10px}
+  .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .kp button,.nav button,.fn button{background:#1e2630;border:1px solid var(--line);color:var(--txt);padding:9px 0;border-radius:9px;font-size:15px;cursor:pointer;width:100%}
+  .kp button:active,.nav button:active,.fn button:active{background:#2b3746;transform:translateY(1px)}
+  .kp .ok{background:#15301f;border-color:#245c37;color:#86efac}
+  .nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:8px;align-items:center}
+  .nav .up{grid-column:2}
+  .nav .lf{grid-column:1;grid-row:2}
+  .nav .ok2{grid-column:2;grid-row:2;background:#15301f;border-color:#245c37;color:#86efac}
+  .nav .rt{grid-column:3;grid-row:2}
+  .nav .dn{grid-column:2;grid-row:3}
+  .fn{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+  .fn button{font-size:12.5px;padding:8px 0}
+  .rcTip{margin-top:8px;font-size:11.5px;color:var(--sub);text-align:center}
+
+  /* 弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+  .mask.show{display:flex}
+  .dlg{background:var(--card);border:1px solid #3b2a2a;border-radius:14px;padding:18px;max-width:460px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .dlg h3{margin:0 0 10px;font-size:17px;color:#fca5a5}
+  .dlg ul{margin:0 0 6px;padding-left:20px;color:#c9d4de;font-size:13.5px;line-height:1.75}
+  .dlg .hint{font-size:13px;color:var(--sub)}
+  .btns{display:flex;gap:10px;flex-wrap:wrap}
+  button.danger{background:var(--bad)}
+</style>
+</head>
+<body>
+
+<div class="row between" style="flex-wrap:nowrap;gap:10px;margin-bottom:6px">
+  <h1 style="margin:0;display:flex;align-items:center;min-width:0">EasyTier 控制台</h1>
+  <a class="cfg" href="/settings">⚙ 设置</a>
+</div>
+<div class="muted" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+  <span>CM311-1E · 端口 9998</span>
+  <span class="badge" id="addrLan"></span>
+  <span class="badge" id="addrVpn"></span>
+</div>
+
+<div class="card">
+  <div class="row" style="gap:9px">
+    <div class="dot" id="dot"></div>
+    <b id="stTxt" style="font-size:16px">读取中…</b>
+    <span class="badge" id="stPid"></span>
+    <span class="badge" id="stVer"></span>
+    <span class="badge" id="stIp"></span>
+  </div>
+</div>
+
+<!-- 实时画面：默认关闭，手动打开 -->
+<div class="card">
+  <div class="row between">
+    <div class="row" style="gap:8px">
+      <b style="font-size:15px">实时画面</b>
+      <span class="badge" id="scrState">默认关闭</span>
+    </div>
+    <div class="row" style="gap:10px">
+      <button class="ghost sm" id="rcBtn" onclick="openRemote()">🔢 虚拟遥控器</button>
+      <label class="swch"><input type="checkbox" id="scrSw" onchange="toggleScreen(this.checked)"> 实时画面</label>
+    </div>
+  </div>
+  <div class="muted" id="scrHint" style="margin-top:6px">默认不抓画面，省流量省电。打开开关后每秒抓一帧电视当前画面。</div>
+  <div id="scrOff">
+    <span>📺 实时画面已关闭</span>
+    <span>点右上角开关打开，或先用左边的虚拟遥控器按键</span>
+  </div>
+  <div id="scrBox" hidden>
+    <img id="scrImg" alt="盒子实时画面">
+    <div class="muted" id="scrMeta" style="margin-top:6px">等待第一帧…</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row between">
+    <div class="row" style="gap:8px">
+      <b style="font-size:15px">已安装应用</b>
+      <span class="badge" id="pkgCount">-</span>
+    </div>
+    <div class="row" style="gap:10px">
+      <button class="sm ghost" onclick="loadPkgs(true)">刷新</button>
+    </div>
+  </div>
+  <input id="pkgFilter" placeholder="搜索应用名或包名，例如 桌面 / tvlive" style="margin-top:10px" oninput="renderPkgs()">
+  <div class="tblwrap" style="margin-top:8px;max-height:380px;overflow:auto">
+    <table>
+      <thead><tr><th>应用名称</th><th>包名</th><th>版本</th><th>大小</th><th>类型</th><th style="width:130px">操作</th></tr></thead>
+      <tbody id="pkgBody"><tr><td colspan="6" class="muted" style="padding:14px 10px">读取中…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row between">
+    <div class="row" style="gap:8px">
+      <b style="font-size:15px">应用安装</b>
+      <span class="badge">静默安装 · 无需遥控器确认</span>
+    </div>
+  </div>
+  <div class="muted" style="margin-top:6px">选一个 APK 上传，盒子收到后直接安装（-r -g，覆盖升级、自动授予权限）。</div>
+  <label>APK 文件</label>
+  <input type="file" id="apkFile" accept=".apk,application/vnd.android.package-archive" style="padding:9px 10px">
+  <div class="btns" style="margin-top:12px">
+    <button id="apkBtn" onclick="uploadApk()">上传并安装</button>
+    <span class="muted" id="apkProg"></span>
+  </div>
+  <div class="progress" id="apkBar" hidden><i id="apkFill"></i></div>
+  <div class="apkres" id="apkResult" hidden></div>
+  <div class="tblwrap" id="apkTbl" hidden style="margin-top:10px">
+    <table>
+      <thead><tr><th>时间</th><th>文件</th><th>包名</th><th>版本</th><th>结果</th><th>耗时</th></tr></thead>
+      <tbody id="apkBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 虚拟遥控器浮窗（可拖动） -->
+<div id="rc" hidden>
+  <div id="rcHead">
+    <b>🔢 虚拟遥控器</b>
+    <span id="rcClose" onclick="closeRemote()" title="关闭">×</span>
+  </div>
+  <div id="rcBody">
+    <div class="kp">
+      <button onclick="key('KEYCODE_1')">1</button>
+      <button onclick="key('KEYCODE_2')">2</button>
+      <button onclick="key('KEYCODE_3')">3</button>
+      <button onclick="key('KEYCODE_4')">4</button>
+      <button onclick="key('KEYCODE_5')">5</button>
+      <button onclick="key('KEYCODE_6')">6</button>
+      <button onclick="key('KEYCODE_7')">7</button>
+      <button onclick="key('KEYCODE_8')">8</button>
+      <button onclick="key('KEYCODE_9')">9</button>
+      <button onclick="key('KEYCODE_VOLUME_DOWN')">音量-</button>
+      <button onclick="key('KEYCODE_0')">0</button>
+      <button onclick="key('KEYCODE_VOLUME_UP')">音量+</button>
+    </div>
+    <div class="nav">
+      <button class="up" onclick="key('KEYCODE_DPAD_UP')">▲</button>
+      <button class="lf" onclick="key('KEYCODE_DPAD_LEFT')">◀</button>
+      <button class="ok2" onclick="key('KEYCODE_DPAD_CENTER')">确定</button>
+      <button class="rt" onclick="key('KEYCODE_DPAD_RIGHT')">▶</button>
+      <button class="dn" onclick="key('KEYCODE_DPAD_DOWN')">▼</button>
+    </div>
+    <div class="fn">
+      <button onclick="key('KEYCODE_BACK')">返回</button>
+      <button onclick="key('KEYCODE_HOME')">主页</button>
+      <button onclick="key('KEYCODE_MENU')">菜单</button>
+      <button onclick="key('KEYCODE_INFO')">信息</button>
+      <button onclick="key('KEYCODE_MEDIA_PLAY_PAUSE')">播放/暂停</button>
+      <button onclick="key('KEYCODE_POWER')">电源</button>
+    </div>
+    <div class="rcTip">按住标题栏可拖动位置</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 卸载二次确认 -->
+<div class="mask" id="umask">
+  <div class="dlg">
+    <h3>⚠ 确认卸载这个应用？</h3>
+    <p class="hint" style="font-size:14px;color:#e6edf3;margin:0 0 10px">
+      包名：<b class="mono" id="uPkg" style="color:#fbbf24"></b>
+    </p>
+    <ul>
+      <li>卸载后该应用及其数据会从盒子上删除，电视桌面上的图标也会消失。</li>
+      <li>如果是<b>桌面、输入法、设置、系统框架</b>这类组件，卸载后盒子可能黑屏或无法操作，只能刷机恢复——已默认禁止卸载核心组件。</li>
+      <li>远程操作时盒子仍在运行，卸载不需要电视上确认。</li>
+    </ul>
+    <div class="btns" style="margin-top:14px">
+      <button class="ghost" onclick="closeUninstall()">取消</button>
+      <button class="danger" id="uOk" onclick="doUninstall()">确认卸载</button>
+    </div>
+  </div>
+</div>
+
+<!-- 打开应用二次确认 -->
+<div class="mask" id="lmask">
+  <div class="dlg">
+    <h3>确认在电视上打开这个应用？</h3>
+    <p class="hint" style="font-size:14px;color:#e6edf3;margin:0 0 10px">
+      <b id="lName" style="color:#86efac"></b><br>
+      包名：<b class="mono" id="lPkg" style="color:#fbbf24"></b>
+    </p>
+    <ul>
+      <li>打开后盒子的<b>电视画面会立即切换到该应用</b>，正在看的内容会被顶掉。</li>
+      <li>如果家里人正在用电视，画面会突然跳走。</li>
+      <li>不需要遥控器确认，直接在电视上启动。</li>
+    </ul>
+    <div class="btns" style="margin-top:14px">
+      <button class="ghost" onclick="closeLaunch()">取消</button>
+      <button id="lOk" onclick="doLaunch()">确认打开</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function toast(msg, err){ const t=$('toast'); t.textContent=msg; t.className='toast show'+(err?' err':''); setTimeout(()=>t.className='toast',2200); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+
+async function refreshStatus(){
+  try{
+    const s = await (await fetch('/api/status',{cache:'no-store'})).json();
+    $('dot').className = 'dot'+(s.running?' on':'');
+    $('stTxt').textContent = s.running ? '运行中' : '已停止';
+    $('stPid').textContent = s.pid ? 'PID '+s.pid : '';
+    $('stVer').textContent = s.version || '';
+    $('stIp').textContent = s.live_ip ? s.live_ip+' @'+s.iface : ('网卡 '+(s.iface||'-'));
+    if(s.lan_ip){ $('addrLan').textContent = '局域网 http://'+s.lan_ip+':9998'; $('addrLan').hidden = false; } else { $('addrLan').hidden = true; }
+    const vip = (s.live_ip||'').split('/')[0];
+    if(vip){ $('addrVpn').textContent = '虚拟网 http://'+vip+':9998'; $('addrVpn').hidden = false; } else { $('addrVpn').hidden = true; }
+  }catch(e){ /* 忽略轮询错误 */ }
+}
+
+/* ===== 实时画面（默认关闭） ===== */
+let scrTimer = null, scrFrames = 0, scrStartAt = 0;
+
+function toggleScreen(on){
+  const sw=$('scrSw');
+  if(sw.checked !== on) sw.checked = on;
+  if(on) startScreen(); else stopScreen();
+}
+
+function startScreen(){
+  $('scrOff').hidden = true;
+  $('scrBox').hidden = false;
+  $('scrState').textContent = '运行中';
+  $('scrState').style.color = '#86efac';
+  $('scrHint').textContent = '每秒抓一帧电视当前画面；关掉开关就停止抓图，不占盒子性能。';
+  scrFrames = 0; scrStartAt = Date.now();
+  stopTimer();
+  grabFrame();
+  scrTimer = setInterval(grabFrame, 1000);
+}
+
+function stopScreen(){
+  stopTimer();
+  $('scrBox').hidden = true;
+  $('scrOff').hidden = false;
+  $('scrState').textContent = '已关闭';
+  $('scrState').style.color = '';
+  $('scrHint').textContent = '默认不抓画面，省流量省电。打开开关后每秒抓一帧电视当前画面。';
+}
+
+function stopTimer(){ if(scrTimer){ clearInterval(scrTimer); scrTimer = null; } }
+
+function grabFrame(){
+  if(document.hidden) return;
+  const img=$('scrImg'), meta=$('scrMeta');
+  const t0 = Date.now();
+  const next = new Image();
+  next.onload = () => {
+    img.src = next.src;
+    scrFrames++;
+    const secs = Math.max(1, (Date.now()-scrStartAt)/1000);
+    const cost = next.headers ? '' : '';
+    meta.textContent = '已刷新 ' + scrFrames + ' 帧 · 本帧 ' + (Date.now()-t0) + 'ms · 平均 ' + (scrFrames/secs).toFixed(1) + ' 帧/秒 · ' + new Date().toLocaleTimeString();
+  };
+  next.onerror = () => {
+    meta.textContent = '抓画面失败（盒子可能在休眠或屏幕正忙），稍后自动重试';
+  };
+  next.src = '/api/screen?t=' + Date.now();
+}
+
+/* ===== 虚拟遥控器浮窗（可拖动） ===== */
+function openRemote(){ $('rc').hidden = false; }
+function closeRemote(){ $('rc').hidden = true; }
+
+async function key(code){
+  try{
+    const r = await (await fetch('/api/key',{
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({k:code}).toString()
+    })).json();
+    if(!r.ok) toast(r.msg||'按键失败', true);
+  }catch(e){ toast('按键失败: '+e, true); }
+}
+
+(function makeDraggable(){
+  const box=$('rc'), head=$('rcHead');
+  let sx=0, sy=0, ox=0, oy=0, dragging=false;
+
+  function start(x,y,ev){
+    dragging = true;
+    const r = box.getBoundingClientRect();
+    sx = x; sy = y; ox = r.left; oy = r.top;
+    box.style.left = r.left+'px'; box.style.top = r.top+'px';
+    box.style.right = 'auto'; box.style.bottom = 'auto';
+    if(ev && ev.cancelable) ev.preventDefault();
+  }
+  function move(x,y){
+    if(!dragging) return;
+    let nl = ox + (x-sx), nt = oy + (y-sy);
+    const w = box.offsetWidth, h = box.offsetHeight;
+    nl = Math.max(4, Math.min(window.innerWidth - w - 4, nl));
+    nt = Math.max(4, Math.min(window.innerHeight - h - 4, nt));
+    box.style.left = nl+'px'; box.style.top = nt+'px';
+  }
+  function end(){ dragging = false; }
+
+  head.addEventListener('mousedown', e=>{ if(e.target.id==='rcClose') return; start(e.clientX, e.clientY, e); });
+  window.addEventListener('mousemove', e=> move(e.clientX, e.clientY));
+  window.addEventListener('mouseup', end);
+
+  head.addEventListener('touchstart', e=>{ if(e.target.id==='rcClose') return; const t=e.touches[0]; start(t.clientX, t.clientY, e); }, {passive:false});
+  window.addEventListener('touchmove', e=>{ if(!dragging) return; const t=e.touches[0]; move(t.clientX, t.clientY); e.preventDefault(); }, {passive:false});
+  window.addEventListener('touchend', end);
+})();
+
+/* ===== 已安装应用列表 / 卸载 ===== */
+let pkgs = [];
+
+function fmtSize(n){
+  if(!n) return '-';
+  if(n > 1048576) return (n/1048576).toFixed(1) + ' MB';
+  if(n > 1024) return (n/1024).toFixed(0) + ' KB';
+  return n + ' B';
+}
+
+async function loadPkgs(notify){
+  const body=$('pkgBody'), cnt=$('pkgCount');
+  if(notify){ cnt.textContent='…'; }
+  try{
+    const d = await (await fetch('/api/pkg/list',{cache:'no-store'})).json();
+    pkgs = (d.items||[]);
+    cnt.textContent = pkgs.length + ' 个';
+    renderPkgs();
+  }catch(e){
+    body.innerHTML = '<tr><td colspan="6" class="muted" style="padding:14px 10px">读取失败: '+esc(e)+'</td></tr>';
+    cnt.textContent = '-';
+  }
+}
+
+function renderPkgs(){
+  const body=$('pkgBody');
+  const kw = ($('pkgFilter').value||'').trim().toLowerCase();
+  const list = pkgs.filter(p => !kw || (p.pkg||'').toLowerCase().includes(kw) || (p.name||'').toLowerCase().includes(kw));
+  if(!list.length){
+    body.innerHTML = '<tr><td colspan="6" class="muted" style="padding:14px 10px">'+(pkgs.length? '没有匹配的应用' : '暂无第三方应用（用下面的「应用安装」上传 APK）')+'</td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(p =>
+    '<tr>'
+    + '<td><b>' + esc(p.name || p.pkg) + '</b></td>'
+    + '<td class="mono" style="color:#8b98a5">' + esc(p.pkg) + '</td>'
+    + '<td class="mono">' + esc(p.ver || '-') + (p.code ? '<div class="muted" style="font-size:11.5px">code ' + esc(p.code) + '</div>' : '') + '</td>'
+    + '<td>' + fmtSize(p.size) + '</td>'
+    + '<td>' + (p.sys ? '<span class="badge">系统</span>' : '<span class="badge" style="color:#86efac;border-color:#1f4d2e">第三方</span>') + '</td>'
+    + '<td><div class="row" style="gap:6px"><button class="btn-x go" onclick="askLaunch(\'' + esc(p.pkg) + '\',\'' + esc((p.name||p.pkg).replace(/'/g,"")) + '\')">打开</button><button class="btn-x" onclick="askUninstall(\'' + esc(p.pkg) + '\')">卸载</button></div></td>'
+    + '</tr>').join('');
+}
+
+/* ===== 打开应用：二次确认 ===== */
+let launchTarget = '';
+function askLaunch(pkg, name){
+  launchTarget = pkg;
+  $('lPkg').textContent = pkg;
+  $('lName').textContent = name || pkg;
+  $('lOk').disabled = false;
+  $('lOk').textContent = '确认打开';
+  $('lmask').classList.add('show');
+}
+function closeLaunch(){ $('lmask').classList.remove('show'); launchTarget=''; }
+$('lmask').addEventListener('click', e=>{ if(e.target === $('lmask')) closeLaunch(); });
+
+async function doLaunch(){
+  const pkg = launchTarget;
+  if(!pkg) return;
+  $('lOk').disabled = true;
+  $('lOk').textContent = '发送中…';
+  try{
+    const r = await (await fetch('/api/pkg/launch',{
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({pkg:pkg}).toString()
+    })).json();
+    toast(r.msg || (r.ok ? '已发送打开指令' : '打开失败'), !r.ok);
+    if(!r.ok && r.raw) console.warn('launch raw:', r.raw);
+  }catch(e){ toast('请求失败: '+e, true); }
+  $('lOk').textContent = '确认打开';
+  closeLaunch();
+}
+
+/* ===== 卸载：二次确认 ===== */
+let uninstallTarget = '';
+function askUninstall(pkg){
+  uninstallTarget = pkg;
+  $('uPkg').textContent = pkg;
+  $('uOk').disabled = false;
+  $('umask').classList.add('show');
+}
+function closeUninstall(){ $('umask').classList.remove('show'); uninstallTarget=''; }
+$('umask').addEventListener('click', e=>{ if(e.target === $('umask')) closeUninstall(); });
+
+async function doUninstall(){
+  const pkg = uninstallTarget;
+  if(!pkg) return;
+  $('uOk').disabled = true;
+  $('uOk').textContent = '卸载中…';
+  try{
+    const r = await (await fetch('/api/pkg/uninstall',{
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({pkg:pkg}).toString()
+    })).json();
+    toast(r.msg || (r.ok ? '已卸载' : '卸载失败'), !r.ok);
+    if(!r.ok && r.raw) console.warn('uninstall raw:', r.raw);
+  }catch(e){ toast('请求失败: '+e, true); }
+  $('uOk').textContent = '确认卸载';
+  closeUninstall();
+  setTimeout(()=>loadPkgs(true), 600);
+  setTimeout(()=>loadApkList(), 800);
+}
+
+/* ===== APK 上传 + 静默安装 ===== */
+function uploadApk(){
+  const f = $('apkFile').files[0];
+  if(!f){ toast('请先选择 APK 文件', true); return; }
+  if(!/\.apk$/i.test(f.name)){ toast('只支持 .apk 文件', true); return; }
+
+  const fd = new FormData();
+  fd.append('file', f, f.name);
+
+  const btn=$('apkBtn'), prog=$('apkProg'), bar=$('apkBar'), fill=$('apkFill'), res=$('apkResult');
+  btn.disabled = true;
+  bar.hidden = false; fill.style.width = '0%';
+  res.hidden = true;
+  prog.textContent = '上传中 0%';
+
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/apk/install');
+  xhr.upload.onprogress = e => {
+    if(e.lengthComputable){
+      const p = Math.round(e.loaded / e.total * 100);
+      fill.style.width = p + '%';
+      prog.textContent = p < 100 ? ('上传中 ' + p + '%') : '已上传，盒子正在安装…';
+    }
+  };
+  xhr.onload = () => {
+    btn.disabled = false;
+    let d = {};
+    try{ d = JSON.parse(xhr.responseText); }catch(e){ d = {ok:false,msg:'返回异常: '+xhr.responseText.slice(0,120)}; }
+    if(d.ok){
+      fill.style.width = '100%';
+      prog.textContent = '完成';
+      res.className = 'apkres ok';
+      res.innerHTML = '✅ 安装成功<br>包名 <b class="mono">' + esc(d.pkg||'未知') + '</b>'
+        + (d.ver ? ' · 版本 <b class="mono">' + esc(d.ver) + '</b>' : '')
+        + '<br><span class="mono">' + esc(d.msg||'') + ' · ' + (d.ms||0) + 'ms</span>';
+    } else {
+      prog.textContent = '失败';
+      res.className = 'apkres err';
+      res.innerHTML = '❌ ' + esc(d.msg || '安装失败')
+        + (d.raw ? '<br><span class="mono">' + esc(d.raw) + '</span>' : '');
+    }
+    res.hidden = false;
+    loadApkList();
+  };
+  xhr.onerror = () => {
+    btn.disabled = false; prog.textContent = '上传失败';
+    toast('上传失败，检查网络', true);
+  };
+  xhr.send(fd);
+}
+
+async function loadApkList(){
+  const tb=$('apkBody'), wrap=$('apkTbl');
+  try{
+    const d = await (await fetch('/api/apk/list',{cache:'no-store'})).json();
+    const items = (d.items||[]);
+    if(!items.length){ wrap.hidden = true; return; }
+    wrap.hidden = false;
+    tb.innerHTML = items.map(i => {
+      const ok = i.result === 'OK';
+      return '<tr>'
+        + '<td class="mono">' + esc(i.time) + '</td>'
+        + '<td>' + esc(i.file) + '</td>'
+        + '<td class="mono">' + esc(i.pkg||'-') + '</td>'
+        + '<td class="mono">' + esc(i.ver||'-') + '</td>'
+        + '<td style="color:' + (ok?'#86efac':'#fca5a5') + '">' + (ok?'成功':'失败') + '</td>'
+        + '<td class="mono">' + esc(i.cost||'-') + '</td>'
+        + '</tr>';
+    }).join('');
+  }catch(e){ /* 忽略 */ }
+}
+
+refreshStatus();
+loadPkgs();
+loadApkList();
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refreshStatus(); });
+setInterval(()=>{ if(document.hidden) return; refreshStatus(); }, 6000);
+
+/* 深链：/#rc 直接打开遥控器，/#live 直接开实时画面（都是手动行为，默认仍是关闭） */
+if(location.hash === '#rc') openRemote();
+if(location.hash === '#live') toggleScreen(true);
+</script>
+</body>
+</html>

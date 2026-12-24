@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录 · CM311-1E</title>
+<style>
+  :root{ --bg:#0f1216; --card:#171c23; --line:#26303b; --txt:#e6edf3; --sub:#8b98a5; --acc:#3b82f6; --bad:#ef4444; }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(1200px 500px at 50% -10%,#1a2430 0%,var(--bg) 60%);color:var(--txt);font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+  .box{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  h1{font-size:19px;margin:0 0 4px}
+  .muted{color:var(--sub);font-size:13px}
+  input{width:100%;background:#0d1117;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:13px 14px;font-size:16px;outline:none;margin-top:16px;letter-spacing:1px}
+  input:focus{border-color:var(--acc)}
+  button{width:100%;background:var(--acc);border:none;color:#fff;padding:13px;border-radius:10px;font-size:16px;cursor:pointer;margin-top:14px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .err{color:#fca5a5;font-size:13px;margin-top:10px;min-height:18px}
+  .tip{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);color:var(--sub);font-size:12.5px;line-height:1.7}
+</style>
+</head>
+<body>
+<form class="box" onsubmit="return doLogin(event)">
+  <h1>CM311-1E 控制台</h1>
+  <div class="muted">请输入访问密码</div>
+  <input id="pwd" type="password" placeholder="密码" autocomplete="current-password" autofocus>
+  <button id="btn" type="submit">进入</button>
+  <div class="err" id="err"></div>
+  <div class="tip">
+    只有密码，没有用户名。默认密码 <b>admin</b>，登录后可在「设置 → 修改密码」里改。<br>
+    连续输错会有 0.6 秒延迟，防止被穷举。
+  </div>
+</form>
+
+<script>
+async function doLogin(e){
+  e.preventDefault();
+  const btn=document.getElementById('btn'), err=document.getElementById('err'), pwd=document.getElementById('pwd');
+  if(!pwd.value){ err.textContent='请输入密码'; return false; }
+  btn.disabled = true; btn.textContent='验证中…'; err.textContent='';
+  try{
+    const r = await (await fetch('/api/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({pwd:pwd.value}).toString()
+    })).json();
+    if(r.ok){ location.href = '/'; return false; }
+    err.textContent = r.msg || '密码不对';
+  }catch(ex){ err.textContent = '请求失败，检查网络'; }
+  btn.disabled = false; btn.textContent='进入';
+  pwd.select();
+  return false;
+}
+</script>
+</body>
+</html>

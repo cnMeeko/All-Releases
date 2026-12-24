@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>使用说明 · CM311-1E</title>
+<style>
+  :root{ --bg:#0f1216; --card:#171c23; --line:#26303b; --txt:#e6edf3; --sub:#8b98a5; --acc:#3b82f6; --bad:#ef4444; --ok:#22c55e; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:16px;max-width:820px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  h2{font-size:16px;margin:26px 0 8px;padding-left:9px;border-left:3px solid var(--acc)}
+  h3{font-size:14.5px;margin:18px 0 6px;color:#cdd9e5}
+  .muted{color:var(--sub);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .back{background:#1e2630;border:1px solid var(--line);color:var(--txt);padding:9px 15px;border-radius:9px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .back:hover{border-color:var(--acc);color:#fff}
+  code{background:#0d1117;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12.5px;color:#fbbf24;font-family:ui-monospace,Consolas,monospace}
+  ul,ol{padding-left:22px;margin:6px 0}
+  li{margin:3px 0}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--sub);font-weight:500;font-size:12px}
+  tr:last-child td{border-bottom:none}
+  .tip{border-left:3px solid var(--bad);background:#1d1416;padding:10px 12px;border-radius:8px;font-size:13.5px;margin-top:10px}
+  .tip.blue{border-color:var(--acc);background:#111a26}
+  .tip.green{border-color:var(--ok);background:#11201a}
+  .kbd{display:inline-block;background:#1e2630;border:1px solid var(--line);border-radius:6px;padding:0 7px;font-size:12.5px}
+</style>
+</head>
+<body>
+
+<div class="row between" style="align-items:flex-start;margin-bottom:12px">
+  <div>
+    <h1>使用说明</h1>
+    <div class="muted" style="margin-top:2px">CM311-1E 盒子管理面板 · 端口 9998</div>
+  </div>
+  <a class="back" href="/settings">← 返回设置</a>
+</div>
+
+<div class="card">
+  <p style="margin:0">这个页面是跑在电视盒子里的一个小型管理程序（叫 <b>etpanel</b>），作用是：让家里不在身边的老人那台电视盒子，也能被你在手机上远程看一眼、点几下、装个软件。它里面集成了 <b>EasyTier 组网</b>，所以不管盒子在谁家、走的是谁的宽带，只要连上同一个虚拟网络，就能用 <code>http://10.0.0.x:9998</code> 打开它。</p>
+  <div class="tip blue">
+    全文按你会用到的顺序写：<b>登录 → 控制台 → 实时画面 → 虚拟遥控器 → 应用管理 → 配置（组网）→ 二次确认规则 → 开机自启与恢复出厂 → 常见问题</b>。
+  </div>
+</div>
+
+<h2>一、登录</h2>
+<div class="card">
+  <ul>
+    <li>打开 <code>http://盒子IP:9998</code>，会先出现一个登录页：<b>只有一个密码输入框，没有用户名</b>。</li>
+    <li>默认密码是 <code>admin</code>，进去以后在「设置 → 修改密码」里改掉。</li>
+    <li>登录状态保存在浏览器 Cookie 里，有效期 7 天；关掉浏览器再打开通常不用重新输。</li>
+    <li>密码连续输错会有 0.6 秒延迟（防止被脚本穷举）。</li>
+    <li>密码只存在盒子的 <code>/data/easytier/panel.pass</code>（sha256 摘要，不是明文），不进系统分区，所以做镜像、刷别的盒子不会带出你的密码。</li>
+    <li>忘记密码：电脑连 adb 执行 <code>su -c "rm -f /data/easytier/panel.pass"</code>，密码就回到 <code>admin</code>。</li>
+  </ul>
+</div>
+
+<h2>二、控制台（首页）</h2>
+<div class="card">
+  <p style="margin:0 0 6px">首页只放「看一眼」和「点一下」的东西，参数配置都在设置里。从上到下是四块：</p>
+
+  <h3>1. 运行状态</h3>
+  <ul>
+    <li>左上角圆点是绿色表示 EasyTier 核心正在运行，红色表示已停止。</li>
+    <li><b>PID</b>：核心进程号；<b>easytier-core 2.x.x</b>：核心版本；<b>10.0.0.12/24 @et0</b>：本机在虚拟网络里的地址和虚拟网卡名。</li>
+    <li>标题下面两个灰色徽标是访问地址：<b>局域网</b>（家里同一个 WiFi 用）和<b>虚拟网</b>（外面用 EasyTier 连回来用）。</li>
+  </ul>
+
+  <h3>2. 实时画面（默认关闭）</h3>
+  <ul>
+    <li>默认<b>不抓画面</b>，只显示「实时画面已关闭」，不占盒子性能、不耗流量。</li>
+    <li>点右上角「实时画面」开关才打开：每秒钟截一张电视当前画面，缩到 960×540 再压成 JPEG（一帧约 15~25KB）。</li>
+    <li>画面下面是实时统计：已刷新多少帧、这一帧用了多少毫秒、平均几帧每秒。正常是 1 帧/秒左右，网络差会掉到 0.5 帧。</li>
+    <li>关掉开关立即停止截图。切到别的网页/App 时也会自动暂停抓图，回来再继续。</li>
+    <li>如果显示「抓画面失败」，通常是盒子在休眠、屏幕正在切换，或电视被 HDMI 切走了，等一下会自动重试。</li>
+  </ul>
+
+  <h3>3. 虚拟遥控器（悬浮窗，可拖动）</h3>
+  <ul>
+    <li>点实时画面卡右上角的「🔢 虚拟遥控器」按钮，右下角会弹出一个遥控器浮窗；<b>按住顶部标题栏可以拖到屏幕任意位置</b>，点右上角 × 关闭。</li>
+    <li>按键布局：数字 1~9 三列、下面一行是 <span class="kbd">音量-</span> <span class="kbd">0</span> <span class="kbd">音量+</span>；方向键 ▲◀▶▼ 中间是<span class="kbd">确定</span>；底部一排是<span class="kbd">返回</span> <span class="kbd">主页</span> <span class="kbd">菜单</span> <span class="kbd">信息</span> <span class="kbd">播放/暂停</span> <span class="kbd">电源</span>。</li>
+    <li>按键是直接发到盒子的系统输入事件，等效于按了实体遥控器，电视上立刻有反应。</li>
+    <li>点一下就是一键，不会连发；需要连按就多点几次。</li>
+  </ul>
+
+  <h3>4. 已安装应用</h3>
+  <ul>
+    <li>只列<b>第三方应用</b>，系统应用不显示，避免一屏几十个看不懂的东西。</li>
+    <li>每行显示：应用名称（解析 APK 里的中文名，不是包名）、包名、版本（含 versionCode）、占用大小、类型。</li>
+    <li>上面的搜索框可以按「应用名」或「包名」过滤，比如输入 <code>电视</code> 或 <code>tvlive</code>。</li>
+    <li>每行右侧两个按钮：<b>打开</b>和<b>卸载</b>，两个都要二次确认（见第六节）。</li>
+    <li>桌面、输入法、设置、系统框架这类核心组件默认禁止卸载，防止卸载后盒子黑屏、只能刷机。</li>
+  </ul>
+
+  <h3>5. 应用安装（静默安装）</h3>
+  <ul>
+    <li>选一个 <code>.apk</code> 文件，点「上传并安装」，盒子收到后<b>直接装，电视上不需要用遥控器点任何确认</b>。</li>
+    <li>安装参数是 <code>pm install -r -g --user 0</code>：覆盖升级、自动授予运行时权限、装到当前用户。</li>
+    <li>上传过程有进度条，安装完会显示包名、版本和耗时；下面的历史表记录每次安装的时间、文件、包名、版本、成功或失败、耗时。</li>
+    <li>静默安装需要 root 权限（面板本身是以 root 身份运行的）。如果刷到没有 root 的盒子上，这项能力会退化成系统安装器，需要电视上用遥控器确认。</li>
+  </ul>
+</div>
+
+<h2>三、设置</h2>
+<div class="card">
+  <p style="margin:0">右上角「⚙ 设置」进去，一共五项：</p>
+  <table>
+    <thead><tr><th style="width:110px">项目</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><b>配置</b></td><td>EasyTier 的全部参数：网络名称、密码、初始节点、虚拟 IP、运行参数、启停、运行日志、已组网客户端。</td></tr>
+      <tr><td><b>修改密码</b></td><td>改打开本页面的密码，需要先输当前密码；改完所有已登录的浏览器都会失效。</td></tr>
+      <tr><td><b>使用说明</b></td><td>就是当前这一页。</td></tr>
+      <tr><td><b>关于</b></td><td>版本号与使用范围声明。</td></tr>
+      <tr><td><b>退出登录</b></td><td>清掉登录状态，需要再次输密码才能进入；<b>不会</b>影响组网和电视上的应用。退出需要二次确认。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>四、配置页（EasyTier）</h2>
+<div class="card">
+  <h3>顶部状态条</h3>
+  <ul>
+    <li>运行状态、PID、<b>网络</b>（绿色是当前实际连着的网络名；如果这里出现「配置已改为 xxx，未切换」，说明你改了配置但还没点保存切换）、虚拟 IP。</li>
+    <li>四个按钮：<b>启动</b>、<b>重启（断开重连）</b>、<b>停止</b>（要手输「停止」确认）、<b>刷新</b>。</li>
+  </ul>
+
+  <h3>已组网客户端</h3>
+  <ul>
+    <li>列出同一个虚拟网络里的所有设备：主机名、虚拟 IP、延迟、丢包、连接方式（p2p 直连 / relay 中继）、NAT 类型、核心版本。</li>
+    <li>自己那一行背景是绿色的，并标「本机」。每 6 秒自动刷新。</li>
+    <li>延迟低、丢包 0% 说明通道健康；<code>relay</code> 表示没打通直连，走了中继，速度会慢一些。</li>
+  </ul>
+
+  <h3>网络与节点（第一个折叠块）</h3>
+  <ul>
+    <li><b>网络名称</b>（必填）：同一个网络里的设备必须填完全一样，相当于"房间名"。</li>
+    <li><b>网络密码</b>：同一个网络必须一致，否则连不上。</li>
+    <li><b>本机虚拟 IP</b>：本机在虚拟网络里的固定地址，例如 <code>10.0.0.12</code>。留空则由网络分配。同一个网络里<b>不能有两台设备填同一个 IP</b>。</li>
+    <li><b>主机名</b>：在客户端列表里显示的名字，建议写清楚是哪台机器，例如 <code>中骏cm311-1e</code>。</li>
+    <li><b>初始节点</b>：一行一个，可以填多个（比如一个公网中继 + 一个自己的服务器）。多填几个更稳，其中一个挂了还能从别的进。</li>
+  </ul>
+
+  <h3>运行参数（第二个折叠块）</h3>
+  <ul>
+    <li><b>监听</b>：本机开放的入口，逗号分隔，例如 <code>tcp://0.0.0.0:11010,udp://0.0.0.0:11010</code>；填 <code>none</code> 表示只出不进。</li>
+    <li><b>MTU</b>：默认 1360，一般不用改；某些网络下大包丢可以调到 1280。</li>
+    <li><b>SOCKS5 端口</b>：填了就在本机开一个 SOCKS5 代理（例如 1080），留空关闭。</li>
+    <li><b>TUN 网卡名</b>：默认 <code>et0</code>，改完一般要重启核心。</li>
+    <li><b>日志级别</b>：warn / info / debug / trace，排查问题时才调 debug，平时用 info。</li>
+    <li>开关项：<b>延迟优先</b>（自动走最低延迟路径）、<b>禁用 P2P</b>（只走中继）、<b>多线程</b>（配合多线程数）、<b>不创建 TUN</b>（只做转发、不建虚拟网卡）。</li>
+  </ul>
+
+  <h3>出口节点与高级参数（第三个折叠块）</h3>
+  <ul>
+    <li><b>允许本机作为出口节点</b>：让别的设备通过这台盒子上网。</li>
+    <li><b>出口节点虚拟 IP</b>：本机要借用哪个节点的出口，可填多个。</li>
+    <li><b>对外代理网段</b>：把本机后面的局域网（例如 <code>192.168.3.0/24</code>）暴露给虚拟网络里的其他设备。</li>
+    <li><b>高级参数</b>：原样追加到核心命令行，例如 <code>--bind-device true</code>，不懂就别填。</li>
+    <li>这一块底部写明：核心与控制台都随盒子开机自动运行，不需要也不提供"开机自启"开关。</li>
+  </ul>
+
+  <h3>三个保存按钮的区别</h3>
+  <table>
+    <thead><tr><th style="width:150px">按钮</th><th>做了什么</th></tr></thead>
+    <tbody>
+      <tr><td><b>保存并切换组网</b></td><td>写配置 → <b>先彻底退出旧组网</b>（停核心、等进程退出、清掉 et0 网卡和路由）→ 等中继感知断开 → 按新参数重新加入 → 校验实际连上的网络名跟配置一致，不一致自动重试一次。换网络名称/密码/节点时用这个。</td></tr>
+      <tr><td><b>仅保存</b></td><td>只写配置文件，不重启、不重连。改无关紧要的参数时用。</td></tr>
+      <tr><td><b>保存并启动</b></td><td>写配置后直接启动核心（不先退出旧组网），适合核心停着的时候。</td></tr>
+    </tbody>
+  </table>
+  <div class="tip">换网络名/密码一定要用「保存并切换组网」。只点重启的话，旧的网络会话和虚拟网卡可能还在，两边参数会打架，看起来像"改不成功"。</div>
+
+  <h3>运行日志</h3>
+  <ul>
+    <li>核心的实时输出（最近若干行），点「刷新」看最新，「清空」会清掉日志文件（需要二次确认的那个逻辑不在这里，清空只影响日志）。</li>
+    <li>典型日志：<code>starting: ...</code> 表示正在按这些参数启动；<code>started pid=...</code> 表示启动成功；<code>未配置网络名称，不启动</code> 表示配置里没填网络名。</li>
+  </ul>
+</div>
+
+<h2>五、组网怎么用（外部访问）</h2>
+<div class="card">
+  <ol>
+    <li>在配置里填好网络名称/密码/初始节点，点「保存并切换组网」。</li>
+    <li>你自己的手机或电脑上也装 EasyTier，用<b>同样的网络名称和密码</b>加入。</li>
+    <li>加入成功后，用 <code>http://10.0.0.12:9998</code>（盒子的虚拟 IP）就能打开这个面板，不需要公网 IP、不需要端口映射。</li>
+    <li>同一个局域网内（比如在家里），直接 <code>http://192.168.3.100:9998</code> 也行。</li>
+  </ol>
+</div>
+
+<h2>六、哪些操作会二次确认</h2>
+<div class="card">
+  <table>
+    <thead><tr><th style="width:150px">动作</th><th>确认方式</th></tr></thead>
+    <tbody>
+      <tr><td><b>停止组网</b></td><td>弹窗写明「远程连接会立刻中断且无法远程再启动」，并要求手动输入 <code>停止</code> 或 <code>STOP</code> 才能点确定。</td></tr>
+      <tr><td><b>卸载应用</b></td><td>弹窗显示包名，并说明桌面图标会消失、核心组件已被禁止卸载。</td></tr>
+      <tr><td><b>打开应用</b></td><td>弹窗说明「电视画面会立即切过去，正在看的内容会被顶掉」。</td></tr>
+      <tr><td><b>退出登录</b></td><td>弹窗说明退出后需要重新输密码、不影响组网。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>七、开机自启、恢复出厂</h2>
+<div class="card">
+  <ul>
+    <li>面板、核心、看门狗三个服务都由系统开机时自动拉起，<b>没有开关</b>，关不掉也不用关。</li>
+    <li>看门狗每 30 秒检查一次：面板心跳 90 秒没更新就重启面板；核心进程掉了（且不是手动停止的）就自动拉起。</li>
+    <li>程序和网页固化在系统分区 <code>/system/etc/easytier</code>，<b>恢复出厂设置后会自动铺回</b>，开机就是好的。</li>
+    <li>但你在配置里填的<b>网络名称、密码、初始节点、虚拟 IP 只保存在 <code>/data</code></b>，恢复出厂会清空——这是故意的，这样把系统做成镜像刷到别的盒子，不会带出你的组网信息。刷完打开 9998，登录后到「配置」里重新填一次即可。</li>
+  </ul>
+</div>
+
+<h2>八、盒内 APP「远程管理」（电视上点图标就能进）</h2>
+<div class="card">
+  <ul>
+    <li>电视桌面上的「<b>远程管理</b>」就是这套面板的入口，点开直接进控制台，<b>不用输密码</b>——因为 APP 跑在盒子里，请求来自本机 127.0.0.1，面板认定“人就在机器前面”。</li>
+    <li>它装在系统分区 <code>/system/priv-app/ETRemote/ETRemote.apk</code>，<b>恢复出厂设置也不会没</b>；恢复出厂后在桌面「+ → 系统应用」里能重新添加出来。</li>
+    <li><b>忘记网页密码怎么办</b>：电视上点开「远程管理」→ 右上「⚙ 设置」→「修改密码」→ 这时只让你填新密码两次，不用旧密码，填完就生效。网页端（手机/电脑）改密码仍然要验证旧密码。</li>
+    <li>电脑/手机上的浏览器访问 <code>http://盒子IP:9998</code> 依旧要输密码（默认 <code>admin</code>），本机免密只对盒子自己生效。</li>
+    <li>「已安装应用」列表里不会显示「远程管理」自己，防止误点卸载把入口卸掉；后台也拒绝卸载它。</li>
+  </ul>
+</div>
+
+<h2>九、常见问题</h2>
+<div class="card">
+  <h3>9998 打不开</h3>
+  <ul>
+    <li>盒子换过 IP（上游路由器 DHCP 分配）→ 到路由器后台看这台盒子的新 IP。</li>
+    <li>在外网 → 先确认 EasyTier 连上了（客户端列表里能看到这台盒子），再用虚拟 IP 访问。</li>
+    <li>以上都对还是打不开 → 面板可能被看门狗重启中，等 30 秒再试。</li>
+  </ul>
+
+  <h3>改了网络名称/密码但客户端列表还是旧的</h3>
+  <ul>
+    <li>用了「仅保存」或「重启」，没有走「保存并切换组网」。重新用「保存并切换组网」点一次。</li>
+  </ul>
+
+  <h3>实时画面很卡 / 出不来</h3>
+  <ul>
+    <li>截图是整屏抓取，1080p 下每秒一帧对盒子 CPU 有一点压力，老盒子会慢一点，属正常。</li>
+    <li>走中继（relay）时带宽小，画面刷新会变慢；能打通 p2p 就快很多。</li>
+    <li>不用的时候把开关关掉，省电省流量。</li>
+  </ul>
+
+  <h3>装完应用桌面上没图标</h3>
+  <ul>
+    <li>有些应用装完不自动创建桌面图标，用虚拟遥控器按「主页」看看，或在电视的应用列表里找。</li>
+    <li>也可以用「打开」按钮直接把它拉起来。</li>
+  </ul>
+
+  <h3>手机投屏里显示的设备名还是旧的</h3>
+  <ul>
+    <li>盒子这边对外宣告的名字已经是 CM311-1E；手机上显示旧名是手机端的缓存。</li>
+    <li>处理办法：手机重启一次，或在投屏/多屏互动列表里长按删掉旧设备，或清掉投屏 App 的数据。</li>
+  </ul>
+</div>
+
+<div class="card">
+  <div class="muted">本说明随面板版本更新；版本号见「设置 → 关于」。</div>
+</div>
+
+</body>
+</html>

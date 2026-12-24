@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设置 · CM311-1E</title>
+<style>
+  :root{ --bg:#0f1216; --card:#171c23; --line:#26303b; --txt:#e6edf3; --sub:#8b98a5; --acc:#3b82f6; --bad:#ef4444; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:16px;max-width:760px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  .muted{color:var(--sub);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .back{background:#1e2630;border:1px solid var(--line);color:var(--txt);padding:9px 15px;border-radius:9px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .back:hover{border-color:var(--acc);color:#fff}
+
+  .menu{padding:0;overflow:hidden}
+  .item{display:flex;align-items:center;gap:14px;padding:16px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--txt)}
+  .item:last-child{border-bottom:none}
+  .item:hover{background:#1b2129}
+  .ico{width:34px;height:34px;border-radius:10px;background:#1e2630;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+  .txt{flex:1;min-width:0}
+  .txt b{display:block;font-size:15px;font-weight:600}
+  .txt span{display:block;color:var(--sub);font-size:12.5px;margin-top:1px}
+  .arrow{color:var(--sub);font-size:16px}
+  .item.danger .txt b{color:#fca5a5}
+
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+  .mask.show{display:flex}
+  .dlg{background:var(--card);border:1px solid #3b2a2a;border-radius:14px;padding:18px;max-width:440px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .dlg h3{margin:0 0 10px;font-size:17px;color:#fca5a5}
+  .dlg ul{margin:0 0 8px;padding-left:20px;color:#c9d4de;font-size:13.5px;line-height:1.75}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button{background:var(--acc);border:none;color:#fff;padding:11px 16px;border-radius:9px;font-size:15px;cursor:pointer}
+  button.ghost{background:#1e2630;border:1px solid var(--line);color:var(--txt)}
+  button.danger{background:var(--bad)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1f6feb;color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;font-size:14px;z-index:99}
+  .toast.show{opacity:1}
+  .toast.err{background:var(--bad)}
+</style>
+</head>
+<body>
+
+<div class="row between" style="align-items:flex-start;margin-bottom:12px">
+  <div>
+    <h1>设置</h1>
+    <div class="muted" style="margin-top:2px">CM311-1E · 端口 9998</div>
+  </div>
+  <a class="back" href="/">← 返回控制台</a>
+</div>
+
+<div class="card menu">
+  <a class="item" href="/config">
+    <div class="ico">⚙</div>
+    <div class="txt"><b>配置</b><span>EasyTier 的网络名称、密码、初始节点、运行参数、启停与日志</span></div>
+    <div class="arrow">›</div>
+  </a>
+  <a class="item" href="/password">
+    <div class="ico">🔑</div>
+    <div class="txt"><b>修改密码</b><span>修改打开本页面用的访问密码（默认 admin）</span></div>
+    <div class="arrow">›</div>
+  </a>
+  <a class="item" href="/help">
+    <div class="ico">📖</div>
+    <div class="txt"><b>使用说明</b><span>这个程序所有功能的详细说明：状态、实时画面、遥控器、应用管理、组网</span></div>
+    <div class="arrow">›</div>
+  </a>
+  <a class="item" href="/about">
+    <div class="ico">ℹ️</div>
+    <div class="txt"><b>关于</b><span>版本信息与使用范围声明</span></div>
+    <div class="arrow">›</div>
+  </a>
+  <a class="item danger" href="javascript:openLogout()">
+    <div class="ico">🚪</div>
+    <div class="txt"><b>退出登录</b><span>退出后需要重新输入密码才能进入</span></div>
+    <div class="arrow">›</div>
+  </a>
+</div>
+
+<div class="mask" id="mask">
+  <div class="dlg">
+    <h3>确认退出登录？</h3>
+    <ul>
+      <li>退出后本机浏览器里的登录状态立即失效，需要重新输入密码。</li>
+      <li>如果你正在远程帮家里人调试，退出后需要再输一次密码才能继续。</li>
+      <li>退出登录<b>不会</b>影响盒子上的 EasyTier 组网，也不会断开电视上的任何应用。</li>
+    </ul>
+    <div class="btns">
+      <button class="ghost" onclick="closeLogout()">取消</button>
+      <button class="danger" id="okBtn" onclick="doLogout()">确认退出</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+function toast(msg, err){ const t=$('toast'); t.textContent=msg; t.className='toast show'+(err?' err':''); setTimeout(()=>t.className='toast',2200); }
+
+function openLogout(){ $('okBtn').disabled=false; $('okBtn').textContent='确认退出'; $('mask').classList.add('show'); }
+function closeLogout(){ $('mask').classList.remove('show'); }
+$('mask').addEventListener('click', e=>{ if(e.target === $('mask')) closeLogout(); });
+
+async function doLogout(){
+  const b=$('okBtn'); b.disabled=true; b.textContent='退出中…';
+  try{
+    await fetch('/api/logout',{method:'POST'});
+  }catch(e){ /* 忽略 */ }
+  location.href = '/login';
+}
+</script>
+</body>
+</html>

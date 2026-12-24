@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EasyTier 配置 · CM311-1E</title>
+<style>
+  :root{ --bg:#0f1216; --card:#171c23; --line:#26303b; --txt:#e6edf3; --sub:#8b98a5; --acc:#3b82f6; --ok:#22c55e; --bad:#ef4444; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:16px;max-width:880px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  .muted{color:var(--sub);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--bad)}
+  .dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+  .badge{background:#1e2630;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:12px;color:var(--sub)}
+  label{display:block;font-size:13px;color:var(--sub);margin:12px 0 5px}
+  input,textarea,select{width:100%;background:#0d1117;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:10px 12px;font-size:15px;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+  textarea{min-height:74px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  .sw{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px dashed var(--line)}
+  .sw:last-child{border-bottom:none}
+  .sw span{font-size:14px}
+  button{background:var(--acc);border:none;color:#fff;padding:11px 16px;border-radius:9px;font-size:15px;cursor:pointer}
+  button.ghost{background:#1e2630;border:1px solid var(--line);color:var(--txt)}
+  button.danger{background:var(--bad)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:active{transform:translateY(1px)}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .back{background:#1e2630;border:1px solid var(--line);color:var(--txt);padding:9px 15px;border-radius:9px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .back:hover{border-color:var(--acc);color:#fff}
+  pre{background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:12px;max-height:230px;white-space:pre-wrap;word-break:break-all;color:#9fb0c0}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1f6feb;color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;font-size:14px;z-index:99}
+  .toast.show{opacity:1}
+  .toast.err{background:var(--bad)}
+
+  /* 客户端表格 */
+  .tblwrap{overflow-x:auto;margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--sub);font-weight:500;font-size:12px}
+  tbody tr:hover{background:#1b2129}
+  tbody tr:last-child td{border-bottom:none}
+  .mono{font-family:ui-monospace,Consolas,monospace}
+  .self{background:#1a2b1f}
+
+  /* 折叠设置块 */  details.fold{padding:0;overflow:hidden}
+  details.fold>summary{cursor:pointer;list-style:none;padding:15px 16px;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:space-between}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.fold>summary::after{content:"展开 ▾";color:var(--sub);font-size:12px;font-weight:400}
+  details.fold[open]>summary::after{content:"收起 ▴"}
+  details.fold>summary:hover{background:#1b2129}
+  details.fold>.body{padding:2px 16px 16px;border-top:1px solid var(--line)}
+
+  /* 停止确认弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+  .mask.show{display:flex}
+  .dlg{background:var(--card);border:1px solid #3b2a2a;border-radius:14px;padding:18px;max-width:470px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .dlg h3{margin:0 0 10px;font-size:17px;color:#fca5a5}
+  .dlg ul{margin:0 0 14px;padding-left:20px;color:#c9d4de;font-size:13.5px;line-height:1.75}
+  .dlg code{background:#0d1117;padding:1px 6px;border-radius:4px;color:#fbbf24;font-size:12.5px}
+  .dlg .hint{font-size:13px;color:var(--sub);margin:0 0 6px}
+</style>
+</head>
+<body>
+
+<div class="row between" style="align-items:flex-start;margin-bottom:12px">
+  <div>
+    <h1>EasyTier 配置</h1>
+    <div class="muted" style="margin-top:2px">CM311-1E · 端口 9998</div>
+  </div>
+  <div class="row" style="gap:8px">
+    <a class="back" href="/settings">← 设置</a>
+    <a class="back" href="/">控制台</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="gap:9px">
+    <div class="dot" id="dot"></div>
+    <b id="stTxt" style="font-size:16px">读取中…</b>
+    <span class="badge" id="stPid"></span>
+    <span class="badge" id="stNet"></span>
+    <span class="badge" id="stIp"></span>
+  </div>
+  <div class="btns">
+    <button class="ghost" onclick="act('start')">启动</button>
+    <button class="ghost" onclick="act('restart')">重启（断开重连）</button>
+    <button class="danger" onclick="openStop()">停止</button>
+    <button class="ghost" onclick="refreshStatus()">刷新</button>
+  </div>
+  <div class="muted" style="margin-top:10px;font-size:12.5px">
+    换网络名称 / 密码 / 初始节点后，点下面的「保存并切换组网」：会先退出当前组网、清掉旧网卡与路由，等中继感知断开，再按新参数重新组网并校验。
+  </div>
+</div>
+
+<div class="card">
+  <div class="row between">
+    <div class="row" style="gap:8px">
+      <b style="font-size:15px">已组网客户端</b>
+      <span class="badge" id="peerCount">-</span>
+    </div>
+    <span class="muted">自动刷新 6 秒</span>
+  </div>
+  <div class="muted" id="peerHint" style="margin-top:6px">读取中…</div>
+  <div class="tblwrap" id="tblwrap" hidden>
+    <table>
+      <thead>
+        <tr><th>主机名</th><th>虚拟 IP</th><th>延迟</th><th>丢包</th><th>连接</th><th>NAT</th><th>版本</th></tr>
+      </thead>
+      <tbody id="peerBody"></tbody>
+    </table>
+  </div>
+  <pre id="peerRaw" hidden></pre>
+</div>
+
+<details class="card fold">
+  <summary>网络与节点</summary>
+  <div class="body">
+    <label>网络名称 *</label>
+    <input id="nn" placeholder="例如 meeko-net">
+    <label>网络密码</label>
+    <input id="ns" type="text" placeholder="同一网络必须一致">
+    <label>本机虚拟 IP（留空则只做转发、不建 TUN）</label>
+    <input id="ip4" placeholder="例如 10.126.126.1">
+    <label>主机名</label>
+    <input id="host" placeholder="例如 cm311-1e">
+    <label>初始节点（每行一个，可填多个）</label>
+    <textarea id="peers" placeholder="tcp://public.easytier.top:11010
+udp://1.2.3.4:11010"></textarea>
+  </div>
+</details>
+
+<details class="card fold">
+  <summary>运行参数</summary>
+  <div class="body">
+    <div class="grid">
+      <div>
+        <label>监听（逗号分隔，none=不监听）</label>
+        <input id="lst" placeholder="tcp://0.0.0.0:11010,udp://0.0.0.0:11010">
+      </div>
+      <div>
+        <label>MTU</label>
+        <input id="mtu" placeholder="1360">
+      </div>
+      <div>
+        <label>SOCKS5 端口（留空关闭）</label>
+        <input id="socks" placeholder="1080">
+      </div>
+      <div>
+        <label>TUN 网卡名</label>
+        <input id="dev" placeholder="et0">
+      </div>
+      <div>
+        <label>日志级别</label>
+        <select id="lvl">
+          <option value="warn">warn</option>
+          <option value="info" selected>info</option>
+          <option value="debug">debug</option>
+          <option value="trace">trace</option>
+        </select>
+      </div>
+      <div>
+        <label>多线程数（开多线程时生效）</label>
+        <input id="mtc" placeholder="2">
+      </div>
+    </div>
+    <div class="sw"><span>延迟优先（走最低延迟路径）</span><input type="checkbox" id="lat" style="width:22px;height:22px"></div>
+    <div class="sw"><span>禁用 P2P（仅走中继）</span><input type="checkbox" id="nop2p" style="width:22px;height:22px"></div>
+    <div class="sw"><span>多线程运行时</span><input type="checkbox" id="mt" style="width:22px;height:22px"></div>
+    <div class="sw"><span>不创建 TUN（--no-tun）</span><input type="checkbox" id="notun" style="width:22px;height:22px"></div>
+  </div>
+</details>
+
+<details class="card fold">
+  <summary>出口节点与高级参数</summary>
+  <div class="body">
+    <div class="sw"><span>允许本机作为出口节点</span><input type="checkbox" id="exn" style="width:22px;height:22px"></div>
+    <label>出口节点虚拟 IP（可多个，空格分隔）</label>
+    <input id="exns" placeholder="10.126.126.1">
+    <label>对外代理网段（例如 192.168.3.0/24）</label>
+    <input id="pxn" placeholder="192.168.3.0/24">
+    <label>高级参数（原样追加，谨慎使用）</label>
+    <input id="extra" placeholder="--bind-device true">
+    <p class="muted" style="margin:14px 0 0">EasyTier 核心与本控制台均随盒子开机自动运行，无需也无法关闭。</p>
+  </div>
+</details>
+
+<div class="btns">
+  <button onclick="save('saveapply')">保存并切换组网</button>
+  <button class="ghost" onclick="save('save')">仅保存</button>
+  <button class="ghost" onclick="save('savestart')">保存并启动</button>
+</div>
+
+<div class="card" id="stepBox" hidden style="margin-top:14px">
+  <div class="row between">
+    <b style="font-size:14px">切换过程</b>
+    <span class="muted" id="stepState"></span>
+  </div>
+  <div id="steps" style="margin-top:8px;font-size:13.5px;line-height:1.85;color:#c9d4de"></div>
+</div>
+
+<details class="card fold" style="margin-top:16px">
+  <summary>运行日志</summary>
+  <div class="body">
+    <div class="btns" style="margin:10px 0 0">
+      <button class="ghost" onclick="loadLog()">刷新</button>
+      <button class="ghost" onclick="act('clearlog')">清空</button>
+    </div>
+    <pre id="log">点击刷新查看</pre>
+  </div>
+</details>
+
+<!-- 停止确认 -->
+<div class="mask" id="mask">
+  <div class="dlg">
+    <h3>⚠ 确认停止 EasyTier？</h3>
+    <ul>
+      <li>停止后本机 <b>et0 虚拟网卡与所有组网通道立即断开</b>，已组网的客户端将无法再通过 EasyTier 访问这台盒子。</li>
+      <li>如果你此刻是<b>远程连接</b>（EasyTier 组网、远程桌面、SSH、手机 APP 等）操作本页面，停止后<b>远程连接会立刻中断</b>，且无法远程再启动。</li>
+      <li>恢复方式：到盒子现场，或在同一局域网内打开本页面重新点「启动」（盒子重启也会自动恢复）。</li>
+    </ul>
+    <p class="hint">确认请在下方输入 <code>停止</code> 两个字（或 <code>STOP</code>）：</p>
+    <input id="stopWord" placeholder="在此输入 停止" autocomplete="off">
+    <div class="btns" style="margin-top:14px">
+      <button class="ghost" onclick="closeStop()">取消</button>
+      <button class="danger" id="stopOk" disabled onclick="doStop()">确定停止</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+function toast(msg, err){ const t=$('toast'); t.textContent=msg; t.className='toast show'+(err?' err':''); setTimeout(()=>t.className='toast',2200); }
+
+async function refreshStatus(){
+  try{
+    const s = await (await fetch('/api/status',{cache:'no-store'})).json();
+    $('dot').className = 'dot'+(s.running?' on':'');
+    $('stTxt').textContent = s.running ? '运行中' : '已停止';
+    $('stPid').textContent = s.pid ? 'PID '+s.pid : '';
+    $('stIp').textContent = s.live_ip ? s.live_ip+' @'+s.iface : ('网卡 '+(s.iface||'-'));
+    const core = s.core_network || '';
+    const cfgNet = s.network_name || '';
+    if(core){
+      $('stNet').textContent = '网络 ' + core + (cfgNet && cfgNet !== core ? '（配置已改为 '+cfgNet+'，未切换）' : '');
+      $('stNet').style.color = (cfgNet && cfgNet !== core) ? '#fbbf24' : '';
+    } else {
+      $('stNet').textContent = cfgNet ? ('网络 ' + cfgNet + '（未运行）') : '';
+      $('stNet').style.color = '';
+    }
+  }catch(e){ /* 忽略 */ }
+}
+
+function showSteps(steps, ok, msg){
+  const box=$('stepBox'), list=$('steps'), st=$('stepState');
+  if(!steps || !steps.length){ box.hidden = true; return; }
+  box.hidden = false;
+  st.textContent = ok ? '✅ 完成' : '⚠ 未完成';
+  st.style.color = ok ? '#86efac' : '#fca5a5';
+  list.innerHTML = steps.map(s => '<div>' + esc(s) + '</div>').join('')
+    + (msg ? '<div class="muted" style="margin-top:6px">' + esc(msg) + '</div>' : '');
+}
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+
+/* ===== 已组网客户端（从控制台挪到配置页） ===== */
+async function loadPeers(){
+  const body=$('peerBody'), wrap=$('tblwrap'), raw=$('peerRaw'), hint=$('peerHint'), cnt=$('peerCount');
+  try{
+    const d = await (await fetch('/api/peers',{cache:'no-store'})).json();
+    if(!d.ok || !Array.isArray(d.peers)){
+      wrap.hidden = true;
+      raw.hidden = false;
+      raw.textContent = (d.raw||'').trim() || '核心未运行，暂无组网信息';
+      cnt.textContent = '0';
+      hint.textContent = '核心未运行，暂无组网信息';
+      hint.hidden = false;
+      return;
+    }
+    const arr = d.peers;
+    cnt.textContent = arr.length + ' 个';
+    if(arr.length === 0){
+      wrap.hidden = true; raw.hidden = true;
+      hint.hidden = false; hint.textContent = '当前没有节点';
+      return;
+    }
+    hint.hidden = true;
+    raw.hidden = true;
+    wrap.hidden = false;
+    body.innerHTML = arr.map(p=>{
+      const isSelf = String(p.cost||'').toLowerCase() === 'local';
+      return '<tr class="'+(isSelf?'self':'')+'">'
+        + '<td>' + esc(p.hostname||'-') + (isSelf?' <span class="badge">本机</span>':'') + '</td>'
+        + '<td class="mono">' + esc(p.ipv4||p.cidr||'-') + '</td>'
+        + '<td>' + esc(p.lat_ms||'-') + '</td>'
+        + '<td>' + esc(p.loss_rate||'-') + '</td>'
+        + '<td>' + esc(p.tunnel_proto||'-') + '</td>'
+        + '<td>' + esc(p.nat_type||'-') + '</td>'
+        + '<td class="mono">' + esc(p.version||'-') + '</td>'
+        + '</tr>';
+    }).join('');
+  }catch(e){
+    wrap.hidden = true; raw.hidden = false;
+    raw.textContent = '读取节点失败: '+e;
+    cnt.textContent = '-';
+  }
+}
+
+async function loadAll(){
+  await refreshStatus();
+  loadPeers();
+  try{
+    const c = await (await fetch('/api/config',{cache:'no-store'})).json();
+    $('nn').value = c.network_name||'';
+    $('ns').value = c.network_secret||'';
+    $('ip4').value = c.ipv4||'';
+    $('host').value = c.hostname||'';
+    $('peers').value = Array.isArray(c.peers) ? c.peers.join('\n') : (c.peers||'');
+    $('lst').value = c.listeners||'';
+    $('mtu').value = c.mtu||'';
+    $('socks').value = c.socks5||'';
+    $('dev').value = c.dev_name||'';
+    $('lvl').value = c.log_level||'info';
+    $('mtc').value = c.multi_thread_count||'';
+    $('lat').checked = !!c.latency_first;
+    $('nop2p').checked = !!c.disable_p2p;
+    $('mt').checked = !!c.multi_thread;
+    $('notun').checked = !!c.no_tun;
+    $('exn').checked = !!c.enable_exit_node;
+    $('exns').value = c.exit_nodes||'';
+    $('pxn').value = c.proxy_networks||'';
+    $('extra').value = c.extra_args||'';
+  }catch(e){ toast('读取失败: '+e, true); }
+  loadLog();
+}
+
+async function save(act2){
+  const peers = $('peers').value.split('\n').map(x=>x.trim()).filter(x=>x).join('\n');
+  const body = new URLSearchParams({
+    nn:$('nn').value, ns:$('ns').value, ip4:$('ip4').value, host:$('host').value,
+    peers:peers, lst:$('lst').value, mtu:$('mtu').value, socks:$('socks').value,
+    dev:$('dev').value, lvl:$('lvl').value,
+    auto:'1', lat:$('lat').checked?'1':'0',
+    nop2p:$('nop2p').checked?'1':'0', mt:$('mt').checked?'1':'0',
+    mtc:$('mtc').value, notun:$('notun').checked?'1':'0',
+    exn:$('exn').checked?'1':'0', exns:$('exns').value,
+    pxn:$('pxn').value, extra:$('extra').value, act:act2
+  }).toString();
+
+  try{
+    const r = await (await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body})).json();
+    toast(r.msg||'完成', !r.ok);
+    showSteps(r.steps, r.ok, r.msg);
+    setTimeout(()=>{ refreshStatus(); loadLog(); }, 900);
+    setTimeout(()=>{ refreshStatus(); loadLog(); }, 2600);
+  }catch(e){ toast('保存失败: '+e, true); }
+}
+
+async function act(doWhat){
+  try{
+    const r = await (await fetch('/api/action?do='+doWhat,{cache:'no-store'})).json();
+    toast(r.msg||'完成', !r.ok);
+    if(r.steps) showSteps(r.steps, r.ok, r.msg);
+    setTimeout(()=>{ refreshStatus(); loadLog(); }, 900);
+    setTimeout(()=>{ refreshStatus(); loadLog(); }, 2600);
+  }catch(e){ toast('操作失败: '+e, true); }
+}
+
+/* ===== 停止：警告 + 手动输入确认 ===== */
+function openStop(){
+  const w=$('stopWord');
+  w.value=''; $('stopOk').disabled=true;
+  $('mask').classList.add('show');
+  setTimeout(()=>w.focus(), 120);
+}
+function closeStop(){ $('mask').classList.remove('show'); }
+$('stopWord').addEventListener('input', e=>{
+  const v = e.target.value.trim();
+  $('stopOk').disabled = !(v === '停止' || v.toUpperCase() === 'STOP');
+});
+$('stopWord').addEventListener('keydown', e=>{
+  if(e.key === 'Enter' && !$('stopOk').disabled) doStop();
+});
+function doStop(){ closeStop(); act('stop'); }
+$('mask').addEventListener('click', e=>{ if(e.target === $('mask')) closeStop(); });
+
+async function loadLog(){
+  try{
+    const r = await (await fetch('/api/log',{cache:'no-store'})).json();
+    const el=$('log'); el.textContent = r.text || '(空)';
+    el.scrollTop = el.scrollHeight;
+  }catch(e){ $('log').textContent='读取日志失败'; }
+}
+
+loadAll();
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ refreshStatus(); loadPeers(); } });
+setInterval(()=>{ if(document.hidden) return; loadPeers(); }, 6000);
+</script>
+</body>
+</html>

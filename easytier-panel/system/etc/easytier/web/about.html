@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>关于 · CM311-1E</title>
+<style>
+  :root{ --bg:#0f1216; --card:#171c23; --line:#26303b; --txt:#e6edf3; --sub:#8b98a5; --acc:#3b82f6; --bad:#ef4444; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:16px;max-width:680px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  .muted{color:var(--sub);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .back{background:#1e2630;border:1px solid var(--line);color:var(--txt);padding:9px 15px;border-radius:9px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .back:hover{border-color:var(--acc);color:#fff}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--sub);font-weight:500;width:120px;font-size:12.5px}
+  tr:last-child td{border-bottom:none}
+  code{background:#0d1117;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12.5px;color:#fbbf24;font-family:ui-monospace,Consolas,monospace}
+  .scope{border:1px solid #3b2a2a;background:#1d1416;border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.8}
+  .scope b{color:#fca5a5}
+  .ver{font-family:ui-monospace,Consolas,monospace;color:#86efac}
+</style>
+</head>
+<body>
+
+<div class="row between" style="align-items:flex-start;margin-bottom:12px">
+  <div>
+    <h1>关于</h1>
+    <div class="muted" style="margin-top:2px">CM311-1E 盒子管理面板</div>
+  </div>
+  <a class="back" href="/settings">← 返回设置</a>
+</div>
+
+<div class="card">
+  <table>
+    <tbody>
+      <tr><th>面板名称</th><td>etpanel（CM311-1E 控制台）</td></tr>
+      <tr><th>面板版本</th><td><span class="ver" id="pv">3.1.0</span></td></tr>
+      <tr><th>EasyTier 核心</th><td><span class="ver" id="cv">读取中…</span></td></tr>
+      <tr><th>运行状态</th><td id="rs">读取中…</td></tr>
+      <tr><th>主机名 / 型号</th><td id="hn">CM311-1E</td></tr>
+      <tr><th>访问端口</th><td><code>9998</code></td></tr>
+      <tr><th>固件基线</th><td>S905L3S / S905L3SB · Android 9 · armv7 · 2G+16G</td></tr>
+      <tr><th>登录密码</th><td>存储于 <code>/data/easytier/panel.pass</code>（sha256），默认 <code>admin</code></td></tr>
+      <tr><th>程序位置</th><td>系统分区 <code>/system/etc/easytier</code>，开机自恢复</td></tr>
+      <tr><th>盒内入口</th><td>桌面「远程管理」APP（<code>/system/priv-app/ETRemote</code>），本机免密进入，恢复出厂不丢</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="scope">
+  <p style="margin:0 0 8px"><b>使用范围声明</b></p>
+  <p style="margin:0 0 8px">本面板是为<b>家庭场景下的远程协助</b>而做的：帮家里老人那台电视盒子做最基本的维护——看一眼画面、按几下遥控器、装/卸一个应用、把自己家的设备组个虚拟局域网方便访问。仅用于此用途。</p>
+  <p style="margin:0 0 8px">不适合、也不得用于以下场景：对他人设备进行未经授权的访问或控制；任何商业运营、批量代管、对外提供服务的用途；任何规避监管、侵犯他人隐私或违反当地法律法规的用途。</p>
+  <p style="margin:0 0 8px">面板具备远程截图、远程按键、静默安装与卸载应用的能力，这些能力只在<b>设备所有者本人同意</b>的前提下使用。请务必修改默认密码，不要把 9998 端口通过路由器直接映射到公网。</p>
+  <p style="margin:0">本程序按现状提供，不附带任何明示或暗示的担保；因使用不当造成的设备故障、数据丢失或法律风险，由使用者自行承担。</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+(async ()=>{
+  try{
+    const s = await (await fetch('/api/status',{cache:'no-store'})).json();
+    if(s.panel_version) $('pv').textContent = s.panel_version;
+    $('cv').textContent = s.version || '未安装';
+    $('rs').textContent = s.running ? ('运行中（PID ' + s.pid + '，' + (s.live_ip||'无虚拟IP') + '）') : '已停止';
+    if(s.hostname) $('hn').textContent = s.hostname + ' / CM311-1E';
+  }catch(e){
+    $('cv').textContent = '读取失败';
+    $('rs').textContent = '读取失败';
+  }
+})();
+</script>
+</body>
+</html>

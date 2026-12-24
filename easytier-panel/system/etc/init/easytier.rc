@@ -1,0 +1,33 @@
+# EasyTier 网页面板（9998）+ 核心 + 看门狗，开机自启
+# 程序本体固化在 /system/etc/easytier（恢复出厂设置不会清），
+# 开机先跑 etbootstrap 把程序与默认配置铺回 /data/easytier，再拉起三个服务。
+
+service etbootstrap /system/bin/sh /system/etc/easytier/bootstrap.sh
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+
+service etpanel /data/easytier/etpanel -port 9998 -dir /data/easytier
+    class late_start
+    user root
+    group root
+    disabled
+
+service easytier /system/bin/sh /data/easytier/boot.sh
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+
+# 看门狗：面板无响应就重启面板；核心掉了（非手动停止）就自动拉起
+service etwatch /system/bin/sh /data/easytier/watchdog.sh
+    class late_start
+    user root
+    group root
+    disabled
+
+on property:sys.boot_completed=1
+    start etbootstrap
